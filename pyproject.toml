@@ -12,10 +12,10 @@ dependencies = ["numpy", "scipy", "numba", "numcodecs", "requests", "torch"]
 samesheet = "samesheet.cli:main"
 
 [project.optional-dependencies]
-training = ["tifffile"]
+training = ["tifffile[codecs]"]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest", "tifffile"]
 
 [build-system]
 requires = ["hatchling"]

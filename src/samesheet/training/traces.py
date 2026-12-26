@@ -9,6 +9,8 @@ from typing import NamedTuple
 import numpy as np
 import requests
 import tifffile
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 
 from ..scan import BUCKET
 
@@ -40,6 +42,13 @@ class Traces(NamedTuple):
     axis: np.ndarray  # z x y down the middle of the roll
 
 
+def patient():
+    """A session that tries again when the bucket is busy."""
+    session = requests.Session()
+    session.mount("https://", HTTPAdapter(max_retries=Retry(6, backoff_factor=1, status_forcelist=(500, 502, 503, 504))))
+    return session
+
+
 def folders(session, prefix):
     page = session.get(BUCKET, params={"list-type": 2, "delimiter": "/", "max-keys": 1000, "prefix": prefix}, timeout=60)
     page.raise_for_status()
@@ -51,6 +60,8 @@ def fetch(session, segment, mesh):
     if not fits:
         return None
     replies = [session.get(f"{BUCKET}{max(fits, key=len)}{c}.tif", timeout=180) for c in "xyz"]
+    for reply in replies:
+        reply.raise_for_status()
     return np.stack([tifffile.imread(io.BytesIO(r.content)).astype("f4") for r in replies], -1)
 
 
@@ -85,7 +96,7 @@ def running_angle(mesh, axis):
 
 
 def download(source):
-    with requests.Session() as session, ThreadPoolExecutor(8) as pool:
+    with patient() as session, ThreadPoolExecutor(8) as pool:
         number = lambda f: int(m[1]) if (m := re.search(r"-w(\d+)", f)) else -1
         found = folders(session, f"{source.scroll}/segments/")
         wanted = [f for first, last in source.laps for f in found if first <= number(f) <= last]

@@ -155,9 +155,9 @@ def fresh():
 
 
 def batches(boxes, size, rng):
-    """Strips in equal shares from each scan, varied on spare threads, one batch ahead."""
-    scans = sorted({name for name, _ in boxes})
-    by = {s: [box for name, box in boxes if name == s] for s in scans}
+    """Strips in equal shares from each scroll, varied on spare threads, one batch ahead."""
+    scrolls = sorted({name for name, _ in boxes})
+    by = {s: [box for name, box in boxes if name == s] for s in scrolls}
 
     def one(job):
         box, i, dice = job
@@ -165,10 +165,9 @@ def batches(boxes, size, rng):
         return x, questions(depth, dice)
 
     def batch():
-        jobs = []
-        for _ in range(size):
-            box, dice = rng.choice(by[rng.choice(scans)]), random.Random(rng.random())
-            jobs.append((box, dice.randrange(len(box["ct"])), dice))
+        picked = [rng.choice(by[rng.choice(scrolls)]) for _ in range(size)]
+        dice = [random.Random(rng.random()) for _ in picked]
+        jobs = [(box, d.randrange(len(box["ct"])), d) for box, d in zip(picked, dice)]
         strips, asked = zip(*workers.map(one, jobs))
         return torch.stack(strips)[:, None], asked
 
@@ -180,7 +179,7 @@ def batches(boxes, size, rng):
 
 
 def look(net, boxes, device):
-    """How often it finds the right sheet on the boxes kept aside, scan by scan."""
+    """How often it finds the right sheet on the boxes kept aside, scroll by scroll."""
     net.eval()
     dice, tallies = random.Random(1), {}
     with torch.no_grad(), torch.autocast(device, dtype=torch.bfloat16):
@@ -197,7 +196,7 @@ def train(folder, out, steps=8000, size=24, parts=1, top=1.1e-3, device="cuda" i
     """Train on the boxes in a folder. Stop it any time: the same command carries on from the last 500 steps."""
     torch.manual_seed(0)
     paths = sorted(p for p in Path(folder).glob("PHerc*.npz") if not p.stem.endswith(".part"))
-    boxes = [(p.stem.rsplit("_", 2)[0], load(p), aside(p)) for p in paths]
+    boxes = [(p.stem.split("_")[0], load(p), aside(p)) for p in paths]
     lessons, kept = ([(n, b) for n, b, a in boxes if a == which] for which in (False, True))
     if not lessons:
         raise SystemExit(f"no strips in {folder}")
