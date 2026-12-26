@@ -1,0 +1,22 @@
+[project]
+name = "samesheet"
+version = "0.1.0"
+description = "Follow one sheet of papyrus through a scan of a Herculaneum scroll"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT AND CC-BY-NC-4.0"
+license-files = ["LICENSE", "LICENSE-WEIGHTS"]
+dependencies = ["numpy", "scipy", "numba", "numcodecs", "requests", "torch"]
+
+[project.scripts]
+samesheet = "samesheet.cli:main"
+
+[project.optional-dependencies]
+training = ["tifffile"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
