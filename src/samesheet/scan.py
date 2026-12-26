@@ -28,7 +28,10 @@ class Scan:
 
     @cached_property
     def meta(self):
-        meta = json.loads(self.fetch(".zarray"))
+        found = self.fetch(".zarray")
+        if found is None:
+            raise SystemExit(f"no zarr array at {self.place}. The path should end in a level, such as /2")
+        meta = json.loads(found)
         codec = meta.get("compressor")
         return {**meta, "codec": numcodecs.get_codec(codec) if codec else None}
 

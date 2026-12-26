@@ -8,6 +8,7 @@ import pytest
 from samesheet import files
 from samesheet.directions import Directions
 from samesheet.follow import Tracks, neighbours
+from samesheet.scan import Scan
 from samesheet.strip import DEPTHS, HEIGHTS, STATIONS, guides, outward, straighten
 
 CENTRE = np.array([100, 700, 100])
@@ -56,13 +57,19 @@ def test_points_come_back_from_every_format(tmp_path):
         assert (files.points(tmp_path / name) == want).all()
 
 
-def test_a_run_that_was_cut_short_is_picked_up(tmp_path):
+def test_only_the_same_run_is_picked_up(tmp_path):
     starts = np.arange(6.0).reshape(2, 3)
-    assert files.saved(starts, tmp_path) is None
-    files.save(Tracks(np.ones((2, 128, 3)), np.ones((2, 128)), np.arange(128)), starts, tmp_path)
-    assert (files.saved(starts, tmp_path).at == 1).all()
-    with pytest.raises(SystemExit):
-        files.saved(starts + 1, tmp_path)
+    assert files.saved(starts, "a scan", tmp_path) is None
+    files.save(Tracks(np.ones((2, 128, 3)), np.ones((2, 128)), np.arange(128)), starts, "a scan", tmp_path)
+    assert (files.saved(starts, "a scan", tmp_path).at == 1).all()
+    for other in ((starts + 1, "a scan"), (starts, "another scan")):
+        with pytest.raises(SystemExit):
+            files.saved(*other, tmp_path)
+
+
+def test_a_wrong_path_says_so(tmp_path):
+    with pytest.raises(SystemExit, match="no zarr array"):
+        Scan(str(tmp_path)).box((0, 0, 0), (4, 4, 4))
 
 
 def test_codes_that_match_get_every_answer_right():

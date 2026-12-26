@@ -44,22 +44,23 @@ def collections(tracks, every=4, least=0.0):
     return {"vc_pointcollections_json_version": "1", "collections": out}
 
 
-def save(tracks, starts, folder):
+def save(tracks, starts, made, folder):
+    """made: what the tracks depend on besides the starting points, as text."""
     path = Path(folder, "tracks.npz")
     path.parent.mkdir(parents=True, exist_ok=True)
     half = path.with_name("tracks.part.npz")
-    np.savez_compressed(half, at=tracks.at.astype("f4"), sure=tracks.sure.astype("f4"), mm=tracks.mm.astype("f4"), starts=starts)
+    np.savez_compressed(half, at=tracks.at.astype("f4"), sure=tracks.sure.astype("f4"), mm=tracks.mm.astype("f4"), starts=starts, made=made)
     half.replace(path)
 
 
-def saved(starts, folder):
-    """Tracks an earlier run left in the folder for the same starting points."""
+def saved(starts, made, folder):
+    """Tracks an earlier run left in the folder, if it was the same run."""
     path = Path(folder, "tracks.npz")
     if not path.exists():
         return None
     old = np.load(path)
-    if not np.array_equal(old["starts"], starts):
-        raise SystemExit(f"{path} holds tracks from other starting points; choose another folder")
+    if not np.array_equal(old["starts"], starts) or old["made"] != made:
+        raise SystemExit(f"{path} was made from other points, or another scan or settings. Choose another folder")
     return Tracks(old["at"].astype(float), old["sure"].astype(float), old["mm"])
 
 
