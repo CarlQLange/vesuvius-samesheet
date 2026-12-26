@@ -8,8 +8,6 @@ from typing import NamedTuple
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, map_coordinates
 
-from .directions import CELL
-
 HEIGHTS, STATIONS, DEPTHS = 12, 256, 160
 RISE, STRIDE, STEP = 8.0, 4.0, 9.596  # voxels between heights, voxels between stations, and the size of a voxel in um
 REACH = (130, 620)  # how far a strip can get from its start, up the roll and round it, in those voxels
@@ -27,18 +25,13 @@ def unit(v):
     return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
 
 
-def look(field, at):
-    i = np.clip((at / CELL).astype(int), 0, np.array(field.shape[:3]) - 1)
-    return field[tuple(i.T)].astype(float)
-
-
 def facing(v, way):
     return v * np.where((v * way).sum(-1, keepdims=True) < 0, -1, 1)
 
 
 def outward(field, starts, centre=None):
     """Which way depth runs at each start: away from the roll's middle if that's known, else either way across the sheet."""
-    way = look(field, starts) if centre is None else starts - centre
+    way = field.at(starts) if centre is None else starts - centre
     return unit(way * [0, 1, 1])
 
 
@@ -49,7 +42,7 @@ def guides(field, starts, out, voxel):
     for way in (1, -1):
         at, n = starts.astype(float).copy(), out
         for k in range(middle + 1):
-            seen = facing(look(field, at), n)
+            seen = facing(field.at(at), n)
             seen = np.where((seen * n).sum(1, keepdims=True) < TURN, n, seen)
             n = unit(0.6 * n + 0.4 * seen)
             if 0 <= middle + way * k < STATIONS:

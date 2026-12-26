@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from samesheet import files
-from samesheet.directions import directions
+from samesheet.directions import Directions
 from samesheet.follow import Tracks, neighbours
 from samesheet.strip import DEPTHS, HEIGHTS, STATIONS, guides, outward, straighten
 
@@ -24,7 +24,7 @@ def roll():
 @pytest.mark.parametrize("known", [True, False])
 def test_a_strip_follows_a_round_sheet(roll, known):
     start = CENTRE + [[0, 0, 700]]
-    field = directions(roll)
+    field = Directions(roll)
     points, across = guides(field, start, outward(field, start, CENTRE if known else None), 1.0)
     radius = np.hypot(*(points[0] - CENTRE)[:, 1:].T)
     assert abs(radius - 700).max() < 10  # it may drift, as long as its sheet stays in view

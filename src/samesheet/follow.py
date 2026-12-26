@@ -5,7 +5,7 @@ from typing import NamedTuple
 import numpy as np
 import torch
 
-from .directions import CELL, directions
+from .directions import CELL, Directions
 from .net import GRID
 from .strip import DEPTHS, REACH, STATIONS, STEP, guides, outward, straighten
 
@@ -71,7 +71,7 @@ def follow(scan, points, net, um, centre=None, before=None, keep=lambda tracks: 
         if not piece.any():
             say(f"{done}/{len(lots)}: nothing scanned near {len(lot)} points", flush=True)
             continue
-        field, starts = directions(piece), points[lot] - lo
+        field, starts = Directions(piece), points[lot] - lo
         out = outward(field, starts, None if middle is None else middle[lot] - lo)
         for i, *guide in zip(lot, *guides(field, starts, out, voxel)):
             strip = straighten(piece, *guide, voxel)

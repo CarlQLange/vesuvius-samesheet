@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-from ..directions import directions
+from ..directions import Directions
 from ..scan import Scan
 from ..strip import DEPTHS, HEIGHTS, RISE, STATIONS, STEP, guides, outward, straighten, unit
 from .traces import SOURCES, angle, inside, traces
@@ -88,7 +88,7 @@ def box(source, sheets, scan, rng):
     starts[:, 0] = centre[0] + rng.uniform(-30, 30, STRIPS)
     starts += rng.normal(0, 5, starts.shape) * [0, 1, 1]
     middle = np.stack([np.zeros(STRIPS), *(np.interp(starts[:, 0], sheets.axis[:, 0], sheets.axis[:, k]) for k in (2, 1))], 1)
-    field, starts, middle = directions(piece), starts - lo, middle - lo
+    field, starts, middle = Directions(piece), starts - lo, middle - lo
     out = []
     for guide in zip(*guides(field, starts, outward(field, starts, middle), voxel)):
         strip = straighten(piece, *guide, voxel)
